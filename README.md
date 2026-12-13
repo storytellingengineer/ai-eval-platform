@@ -10,7 +10,7 @@
 
 Building an LLM application is only half the problem. The harder engineering problem is determining whether a change actually makes the system better.
 
-AI Eval Platform is a practical evaluation layer for AI applications. It provides common abstractions for datasets, metrics, evaluation orchestration, structured results, aggregate reporting, and model-based judges. Future releases will add RAG evaluation, production observability integrations, experimentation, and CI/CD quality gates.
+AI Eval Platform is an OpenTelemetry-native observability and evaluation platform for AI applications. It instruments evaluations as spans that join the application's trace and records LLM-as-a-Judge scores and reasoning without coupling the platform to a hosted observability vendor.
 
 The project deliberately focuses on **measurement, reproducibility, regression detection, and engineering trade-offs** rather than another generic LLM wrapper.
 
@@ -41,6 +41,37 @@ The current development milestone adds a provider-neutral judge architecture:
 - Tests using a deterministic fake model, so the evaluation core does not require an API key.
 
 The provider SDK integration is intentionally separate. This allows the same judge abstraction to work with different model providers later.
+
+### OpenTelemetry instrumentation
+
+- LLM judge runs emit spans containing the overall judgment and criterion-level scores and explanations.
+- Evaluation runs emit a parent span with the sample ID and each metric's score.
+- Raw prompts, model responses, and sample input/output are not recorded by default.
+- Evaluation spans follow the active OpenTelemetry context, so they are children of your application traces.
+
+Install the OTLP SDK/exporter when you want to send traces to your own collector:
+
+```bash
+pip install -e ".[telemetry]"
+```
+
+Configure an OTLP endpoint using the standard `OTEL_EXPORTER_OTLP_ENDPOINT` and related OpenTelemetry environment variables. Instrument the application request with an OpenTelemetry span; judge spans are automatically nested under it.
+
+Initialize the OTLP exporter once when your application starts:
+
+```python
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+provider = TracerProvider(resource=Resource.create({"service.name": "my-ai-app"}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+trace.set_tracer_provider(provider)
+```
+
+**Privacy:** criterion explanations are recorded because they provide the requested reasoning. Explanations can contain sensitive data; send telemetry only to a collector you control, and apply redaction/retention policies before exporting.
 
 ## Architecture
 
@@ -231,8 +262,9 @@ Evaluation numbers should never be presented without methodology and context.
 - [ ] Evaluation reports with run metadata
 - [ ] Regression detection
 - [ ] CI/CD quality gates
-- [ ] Provider-neutral observability adapter
-- [ ] Langfuse integration
+- [x] OpenTelemetry spans for judge scores and reasoning
+- [ ] Trace ingestion, storage, and search UI
+- [ ] OTLP receiver and privacy controls
 
 ### Phase 5 — Agent evaluation
 
@@ -263,9 +295,9 @@ Evaluation numbers should never be presented without methodology and context.
 
 ## Current status
 
-**Stage: v0.2 — LLM-as-a-Judge foundation**
+**Stage: OpenTelemetry-backed evaluation instrumentation**
 
-The judge architecture is now implemented without coupling the core to an external model provider. The next step is to add a real provider adapter and begin controlled judge-quality experiments.
+LLM judge evaluations emit OpenTelemetry spans correlated with application traces. Trace ingestion, durable storage, and a first-party UI remain future platform work.
 
 ## Contributing
 
@@ -276,48 +308,5 @@ Contributions, ideas, and critical discussion are welcome. Please open an issue 
 MIT License. See [LICENSE](LICENSE).
 
 
-## JEV + Langfuse Intelligent Evaluation POC
-
-This branch contains a proof of concept for **dynamic evaluator selection using TypeSafe's Jev decision model**.
-
-Instead of running every evaluator on every observation:
-
-```
-Langfuse observation
-        |
-        v
-      Jev
-        |
-        v
-  Evaluation Plan
-        |
-   +----+----+----+
-   v    v    v
-  PII  RAG  Tool-use
-```
-
-Jev acts as a decision layer that asks typed questions about the observation and returns probabilities. The application validates those decisions against a fixed evaluator registry before executing downstream evaluators.
-
-### Run the local POC
-
-```bash
-pip install -e ".[dev,jev]"
-python examples/jev_routing_demo.py
-pytest
-```
-
-The demo uses a deterministic local router so it runs without credentials. To use the real Jev API:
-
-```bash
-export TYPESAFE_API_KEY="..."
-```
-
-and instantiate:
-
-```python
-from ai_eval.jev.typesafe_client import TypeSafeJevDecisionModel
-engine = EvaluationDecisionEngine(TypeSafeJevDecisionModel())
-```
-
-See [docs/jev-intelligent-evaluation.md](docs/jev-intelligent-evaluation.md) for the architecture, measurement plan, and Langfuse integration.
+The [LLM judge example](examples/llm_judge.py) demonstrates provider-neutral scoring. Configure the OpenTelemetry SDK/exporter as described above to export its judge spans alongside your application traces.
 

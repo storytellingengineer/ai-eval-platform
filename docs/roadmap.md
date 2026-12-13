@@ -24,7 +24,15 @@
 - [ ] Calibration datasets
 - [ ] Judge bias/variance experiments
 
-## v0.3 — RAG evaluation
+## OpenTelemetry observability foundation
+
+- [x] OpenTelemetry spans for LLM judge scores and reasoning
+- [ ] OTLP receiver and trace ingestion
+- [ ] Trace storage and query API
+- [ ] Trace and evaluation UI
+- [ ] Privacy controls and configurable redaction
+
+## v0.4 — RAG evaluation
 
 - [ ] Retrieval metrics
 - [ ] Context relevance
@@ -32,7 +40,7 @@
 - [ ] Citation evaluation
 - [ ] RAG regression datasets
 
-## v0.4 — Production evaluation
+## v0.5 — Production evaluation
 
 - [ ] Experiment tracking
 - [ ] Latency and token metrics
@@ -40,10 +48,8 @@
 - [ ] Evaluation reports with run metadata
 - [ ] Regression detection
 - [ ] CI/CD quality gates
-- [ ] Provider-neutral observability adapter
-- [ ] Langfuse integration
 
-## v0.5 — Agent evaluation
+## v0.6 — Agent evaluation
 
 - [ ] Tool-call evaluation
 - [ ] Trajectory evaluation

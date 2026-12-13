@@ -10,7 +10,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Aayush" }]
-dependencies = []
+dependencies = [
+    "opentelemetry-api>=1.27,<2.0",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -18,10 +20,11 @@ dev = [
     "pytest-cov>=5.0,<8.0",
     "ruff>=0.6,<1.0",
     "mypy>=1.10,<2.0",
+    "opentelemetry-sdk>=1.27,<2.0",
 ]
-jev = [
-    "typesafe-sdk",
-    "langfuse>=4,<5",
+telemetry = [
+    "opentelemetry-sdk>=1.27,<2.0",
+    "opentelemetry-exporter-otlp>=1.27,<2.0",
 ]
 
 [tool.setuptools.packages.find]

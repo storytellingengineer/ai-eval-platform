@@ -1,6 +1,7 @@
 """Structured contracts for model-based judgments."""
 
 from dataclasses import dataclass, field
+from math import isfinite
 from typing import Any
 
 
@@ -14,9 +15,13 @@ class JudgeCriteria:
     max_score: float = 1.0
 
     def __post_init__(self) -> None:
-        if not self.name.strip():
+        if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("Criterion name cannot be empty")
-        if self.min_score >= self.max_score:
+        if (
+            not isfinite(self.min_score)
+            or not isfinite(self.max_score)
+            or self.min_score >= self.max_score
+        ):
             raise ValueError("Criterion min_score must be less than max_score")
 
 
@@ -30,11 +35,13 @@ class JudgeConfig:
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.name.strip():
+        if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("Judge name cannot be empty")
         if not self.criteria:
             raise ValueError("Judge requires at least one criterion")
-        if not 0.0 <= self.pass_threshold <= 1.0:
+        if len({criterion.name for criterion in self.criteria}) != len(self.criteria):
+            raise ValueError("Judge criterion names must be unique")
+        if not isfinite(self.pass_threshold) or not 0.0 <= self.pass_threshold <= 1.0:
             raise ValueError("pass_threshold must be between 0 and 1")
 
 

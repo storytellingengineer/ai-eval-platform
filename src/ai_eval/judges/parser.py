@@ -33,12 +33,16 @@ def parse_judge_response(
         score = item.get("score")
         explanation = item.get("explanation")
 
-        if name not in criteria:
+        if not isinstance(name, str) or name not in criteria:
             raise ValueError(f"Unknown judge criterion: {name}")
         if not isinstance(score, (int, float)) or isinstance(score, bool):
             raise ValueError(f"Invalid score for criterion: {name}")
         if not isinstance(explanation, str):
             raise ValueError(f"Missing explanation for criterion: {name}")
+        if not explanation.strip():
+            raise ValueError(f"Explanation cannot be empty for criterion: {name}")
+        if any(score.criterion == name for score in scores):
+            raise ValueError(f"Duplicate judge criterion: {name}")
 
         criterion = criteria[name]
         if not criterion.min_score <= score <= criterion.max_score:
@@ -59,6 +63,8 @@ def parse_judge_response(
         raise ValueError("passed must be boolean")
     if not 0.0 <= float(overall) <= 1.0:
         raise ValueError("overall_score must be between 0 and 1")
+    if passed != (float(overall) >= config.pass_threshold):
+        raise ValueError("passed must match overall_score and pass_threshold")
 
     return JudgeResponse(
         scores=tuple(scores),
